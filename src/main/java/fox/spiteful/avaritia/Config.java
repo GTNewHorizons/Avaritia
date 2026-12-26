@@ -1,12 +1,15 @@
 package fox.spiteful.avaritia;
 
 import java.io.File;
-import java.util.ArrayList;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraftforge.common.config.Configuration;
 
 import org.apache.logging.log4j.Level;
+
+import cpw.mods.fml.common.Loader;
 
 public class Config {
 
@@ -18,8 +21,7 @@ public class Config {
     public static boolean endestTileGriefing = true;
     public static boolean fractured = false;
     public static boolean fast = true;
-    public static String[] skeletonTypes = { "net.minecraft.entity.monster.EntitySkeleton" };
-    public static final ArrayList<Class<? extends EntityLivingBase>> skeletons = new ArrayList<>();
+    public static String[] skeletonTypes = { "Skeleton" };
     public static boolean stepUp = true;
     public static boolean flashyAnimations = true;
 
@@ -127,13 +129,11 @@ public class Config {
                     flashyAnimations,
                     "Enable the pulsing animation on Avaritia items.").getBoolean(true);
 
-            skeletonTypes = conf
-                    .get(
-                            "general",
-                            "Skeleton Types",
-                            skeletonTypes,
-                            "The list of class names of entities that count as skeletons for the Skullfire Sword.")
-                    .getStringList();
+            skeletonTypes = conf.get(
+                    "general",
+                    "Skeleton Types",
+                    skeletonTypes,
+                    "The list of entity IDs that count as skeletons for the Skullfire Sword.").getStringList();
 
             stepUp = conf
                     .get("general", "Boots step up", stepUp, "Disable if the Infinity Boots' step assist is annoying")
@@ -238,18 +238,33 @@ public class Config {
     }
 
     public static void postLoadConfigs() {
-        skeletons.clear();
+        boolean needsSaving = false;
 
-        for (String className : skeletonTypes) {
-            try {
-                Class<?> clazz = Class.forName(className);
-
-                skeletons.add(clazz.asSubclass(EntityLivingBase.class));
-            } catch (ClassNotFoundException | ClassCastException e) {
+        for (int i = 0; i < skeletonTypes.length; i++) {
+            String skeleton = skeletonTypes[i];
+            if (!EntityList.stringToClassMapping.containsKey(skeleton)) {
                 Lumberjack.logger.warn(
-                        "The \"Skeleton Types\" config contains the class name \"{}\", which does not represent a killable entity.",
-                        className);
+                        "The \"Skeleton Types\" config contains the entity ID \"{}\", which does not represent a killable entity.",
+                        skeleton);
+
+                for (var entry : EntityList.stringToClassMapping.entrySet()) {
+                    final Class<? extends Entity> clazz = entry.getValue();
+                    if (skeleton.equals(clazz.getName()) && EntityLivingBase.class.isAssignableFrom(clazz)) {
+                        Lumberjack.logger.warn(
+                                "This is an entity class name, which are deprecated. It has been replaced with \"{}\" in your \"Skeleton Types\" config.",
+                                entry.getKey());
+                        skeletonTypes[i] = entry.getKey();
+                        needsSaving = true;
+                        break;
+                    }
+                }
             }
+        }
+
+        if (needsSaving) {
+            Configuration conf = new Configuration(new File(Loader.instance().getConfigDir(), "Avaritia.cfg"));
+            conf.getCategory("general").get("Skeleton Types").set(skeletonTypes);
+            conf.save();
         }
     }
 }
