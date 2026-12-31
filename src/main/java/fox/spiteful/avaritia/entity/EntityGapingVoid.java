@@ -320,8 +320,9 @@ public class EntityGapingVoid extends Entity {
     }
 
     private boolean checkPermissions(World worldIn, int x, int y, int z, Block block, int meta) {
-        final var event = new BlockEvent.BreakEvent(x, y, z, worldIn, block, meta, getOwningPlayer());
-        return !MinecraftForge.EVENT_BUS.post(event);
+        final var player = getOwningPlayer();
+        return worldIn.canMineBlock(player, x, y, z)
+                && !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(x, y, z, worldIn, block, meta, player));
     }
 
     private @NotNull EntityPlayer getOwningPlayer() {
