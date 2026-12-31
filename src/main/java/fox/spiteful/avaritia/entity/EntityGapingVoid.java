@@ -254,7 +254,7 @@ public class EntityGapingVoid extends Entity {
             UUID uuid;
             if (ownerTag.hasKey("uuidLower", Constants.NBT.TAG_LONG)
                     && ownerTag.hasKey("uuidUpper", Constants.NBT.TAG_LONG)) {
-                uuid = new UUID(tag.getLong("uuidUpper"), tag.getLong("uuidLower"));
+                uuid = new UUID(ownerTag.getLong("uuidUpper"), ownerTag.getLong("uuidLower"));
             } else {
                 uuid = null;
             }
