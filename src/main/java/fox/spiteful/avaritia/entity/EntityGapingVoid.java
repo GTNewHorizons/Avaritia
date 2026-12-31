@@ -19,6 +19,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.event.world.BlockEvent;
 
@@ -329,7 +330,14 @@ public class EntityGapingVoid extends Entity {
 
         // If we have the player entity cached, return it.
         final EntityPlayer thrower = this.thrower.get();
-        if (thrower != null) return thrower;
+        if (thrower != null) {
+            if (thrower instanceof FakePlayer) {
+                thrower.setWorld(this.worldObj);
+                thrower.setPosition(this.posX, this.posY, this.posZ);
+            }
+
+            return thrower;
+        }
 
         // We have the player info, but no player - try to find the player.
         final var onlinePlayer = findPlayerByProfile(this.throwerInfo);
@@ -340,6 +348,7 @@ public class EntityGapingVoid extends Entity {
 
         // If the player is offline, make a fake player that pretends to be that player (same UUID & name)
         final var playerMimic = FakePlayerFactory.get((WorldServer) this.worldObj, this.throwerInfo);
+        playerMimic.setWorld(this.worldObj);
         playerMimic.setPosition(this.posX, this.posY, this.posZ);
         this.thrower = new WeakReference<>(playerMimic);
         return playerMimic;
