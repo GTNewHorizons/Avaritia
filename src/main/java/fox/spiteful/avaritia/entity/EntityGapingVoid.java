@@ -246,6 +246,9 @@ public class EntityGapingVoid extends Entity {
     protected void readEntityFromNBT(NBTTagCompound tag) {
         this.setAge(tag.getInteger("age"));
 
+        this.throwerInfo = null;
+        this.thrower = null;
+
         if (tag.hasKey("owner", Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound ownerTag = tag.getCompoundTag("owner");
 
